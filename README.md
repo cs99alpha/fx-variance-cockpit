@@ -3,11 +3,11 @@
 **A Power BI report that restates a global pharma company's sales into any currency, using the right exchange rate for every scenario, and shows how actuals really compare with budget.**
 
 <p align="center">
-  <img src="images/dashboard.png" alt="FX Variance Cockpit: single-page Power BI report" width="900">
+  <img src="images/dashboard.PNG" alt="FX Variance Cockpit: single-page Power BI report" width="900">
 </p>
 
 <p align="center">
-  <img src="images/dashboard-settings-open.png" alt="The same page with the settings panel open" width="900"><br>
+  <img src="images/dashboard-settings-open.PNG" alt="The same page with the settings panel open" width="900"><br>
   <em>Settings panel open: currency, display unit, decimals and the filters sit behind one button.</em>
 </p>
 
