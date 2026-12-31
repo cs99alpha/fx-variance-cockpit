@@ -3,8 +3,15 @@
 **A Power BI report that restates a global pharma company's sales into any currency, using the right exchange rate for every scenario, and shows how actuals really compare with budget.**
 
 <p align="center">
-  <img src="images/dashboard.PNG" alt="FX Variance Cockpit: single-page Power BI report" width="900">
+  <img src="images/dashboard.png" alt="FX Variance Cockpit: single-page Power BI report" width="900">
 </p>
+
+<p align="center">
+  <img src="images/dashboard-settings-open.png" alt="The same page with the settings panel open" width="900"><br>
+  <em>Settings panel open: currency, display unit, decimals and the filters sit behind one button.</em>
+</p>
+
+> Built from a Power BI assessment brief and extended well beyond it: a rate lookup that works for every currency pair, a like-for-like variance and one shared number format. The traps I designed around are [below](#pitfalls-the-model-handles).
 
 ---
 
@@ -17,17 +24,17 @@ Net sales arrive in EUR, CHF, TRY, RUB and USD across five scenarios: Actuals, B
 | Every scenario needs a **different type of FX rate**: Actuals use the monthly rate, Budget the fixed budget rate, forecasts the hyper-inflation rate | A scenario-to-rate-type mapping table, then a rate lookup for every sales row in DAX |
 | The fiscal year runs **July to June** | Fiscal calendar generated in Power Query. The key `FY × 1000 + fiscal month` (e.g. `2026001` = Jul 2025) matches the FX table exactly |
 | Some currency pairs have **no direct rate** (e.g. EUR → GBP) | Falls back to converting through USD, which is how the rate table itself is built |
-| **Actuals stop in December**, but the budget runs to June | Variance compares Budget only over the months that have Actuals, never 6 months against 12 |
+| **Actuals stop in December**, but the budget runs to June | Variance compares Budget only over the months that have Actuals, never 6 months against 12. Against the full-year budget, the same actuals would read about -49% (EUR) instead of the true +3.8% |
 | Executives read it at a glance | Currency symbol, K / M / absolute units and decimals all follow slicers. Empty states say *why* they are empty |
 
 ## What's in the report
 
-- **Control band:** reporting currency (USD, EUR, GBP, CHF), display unit (Absolute, Thousands, Millions) and decimals. Every visual follows them.
+- **Title banner and header card:** what is being shown (market, currency, period).
+- **Settings panel:** a Show / Hide toggle in the banner opens a side panel with reporting currency (USD, EUR, GBP, CHF), display unit (Absolute, Thousands, Millions), decimals, and the fiscal month and market filters. Every visual follows them.
 - **Four KPI cards:** Actual, Budget (same months), Variance and Variance %, coloured green or red by sign.
-- **Variance by product:** which medicines are driving the gap.
-- **Monthly trend:** one line per scenario over the fiscal year.
-- **Scenario comparison table:** pick up to three scenarios and compare them side by side by month.
-- **Filters:** fiscal month, market and scenario.
+- **Sales Variance by Product: Actuals vs Budget:** value labels on the bars, no axis, so the gap per medicine reads directly.
+- **Monthly Actuals vs Budget with Variance:** a table with Actuals, Budget, Variance and Var % per month.
+- **Monthly Variance % vs Budget:** which months beat or missed the budget.
 
 ## Under the hood
 
@@ -41,8 +48,6 @@ erDiagram
     Dim_Scenario ||--o{ Fact_Sales : "Scenario"
     Fact_Sales   }o..o{ Global_FX_Rates : "LOOKUPVALUE (4 keys, no relationship)"
 ```
-
-![Model view in Power BI](images/model.PNG)
 
 `Dim_Scenario` carries the rate type for each scenario. `Dim_Currency`, `Format Slicer` and `Decimals` are disconnected tables that only feed slicers. The FX table is looked up with `LOOKUPVALUE` because the match needs four keys at once: from-currency, to-currency, fiscal period and rate type.
 
@@ -72,15 +77,14 @@ Find the dates that have Actuals, then total Budget for those dates only.
 
 ### One format string for everything
 
-A single `Currency Format String` measure builds the symbol, decimals and K/M suffix, and is used as the dynamic format string of every money measure. Change the Unit or Decimals slicer and the cards, the matrix and the chart labels stay in agreement.
+A single `Currency Format String` measure builds the symbol, decimals and K/M suffix, and is used as the dynamic format string of every money measure. Change the Unit or Decimals slicer and the cards, the table and the chart labels stay in agreement.
 
-## Edge cases the model handles
+## Pitfalls the model handles
 
-1. **No direct rate for some pairs.** The rate table holds GBP only as a target from USD, so EUR → GBP and CHF → GBP have no row. The measure converts through USD. The table's own EUR → CHF rates match EUR → USD × USD → CHF (within rounding) in all 36 period and rate-type combinations, so this follows the data's own method.
-2. **Actuals cover 6 months, Budget covers 12.** Comparing them directly shows a variance near -39%. The Budget card counts only the months that have Actuals, which gives the like-for-like figure.
-3. **One format everywhere.** Cards, matrix and chart labels share one format string, so symbol, decimals and K / M units always agree.
-4. **A market can trade in several currencies.** Africa, Hong Kong, Russia and Turkey each have more than one. Currency therefore lives on the sales row, not on a market dimension.
-5. **Swiss franc symbol.** Shown as `CHF`, not the obsolete `₣`.
+1. **A currency with no direct rate.** The slicer offers GBP, but the rate table only holds GBP rates *from USD*, so a direct lookup returns nothing for EUR and CHF rows. The measure triangulates through USD. I checked that the table's own EUR to CHF rates equal EUR to USD x USD to CHF in all 36 cases, so this follows the data's own method.
+2. **Comparing unequal periods.** Actuals cover July to December and Budget the full fiscal year. Set side by side, EUR 279.5M of actuals against EUR 549.1M of budget reads as **-49%**. Restricting Budget to the months that have Actuals (EUR 269.3M) gives the real variance: **+3.79%**.
+3. **Number formats that disagree.** Cards, table and chart labels share one `Currency Format String`, so symbol, decimals and K / M units always agree.
+4. **A dimension with the wrong grain.** `Dim_Market` carries no currency, because a market can trade in several. The currency lives on each sales row.
 
 ## Repository guide
 
@@ -93,7 +97,7 @@ theme/
   FX_Variance_Cockpit_Theme.json   custom Power BI theme
 docs/
   design-decisions.md     why each choice was made, plus interview-style Q&A
-images/                   screenshots
+images/                   screenshots (report page, settings panel open, model view)
 ```
 
 ## Rebuild it
@@ -105,7 +109,7 @@ images/                   screenshots
 
 ## Data note
 
-The sales and FX data files are not included in this repository. The expected columns are:
+The sales and FX data come from an assessment dataset and are not included in this repository. The expected columns are:
 
 - **Sales:** Scenario, Market, FromCurrency, Net Sales Local, Calendar Date, Product
 - **FX rates:** Overall FX Rate, From Currency, To Currency, Fiscal Year/Period, Rate Type
