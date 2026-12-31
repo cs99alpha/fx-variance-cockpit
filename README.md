@@ -11,6 +11,8 @@
   <em>Settings panel open: currency, display unit, decimals and the filters sit behind one button.</em>
 </p>
 
+<img src="images/model.PNG" alt="Model view: star schema" width="700">
+
 > Built from a Power BI assessment brief and extended well beyond it: a rate lookup that works for every currency pair, a like-for-like variance and one shared number format. The traps I designed around are [below](#pitfalls-the-model-handles).
 
 ---
